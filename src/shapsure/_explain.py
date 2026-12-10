@@ -29,7 +29,7 @@ def shap_values(model, X) -> np.ndarray:
     if name.startswith("xgboost"):
         import xgboost as xgb
         booster = model.get_booster() if hasattr(model, "get_booster") else model
-        contrib = booster.predict(xgb.DMatrix(X), pred_contribs=True)
+        contrib = booster.predict(xgb.DMatrix(X, enable_categorical=True), pred_contribs=True)
         if contrib.ndim == 3:
             raise ValueError("multiclass models are not supported yet")
         return contrib[:, :-1]

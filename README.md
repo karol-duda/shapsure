@@ -12,7 +12,7 @@ of your model and attaches a **simultaneous confidence interval to every
 feature's rank**. You then know which top features are certain and which are
 noise from the seed.
 
-<p align="center"><img src="docs/example.png" width="640" alt="Rank intervals for an XGBoost model"></p>
+<p align="center"><img src="docs/example.png" width="640" alt="Rank intervals for a credit-risk XGBoost model"></p>
 
 ## Why this matters
 
@@ -48,7 +48,9 @@ models are explained with their built-in exact TreeSHAP. Other tree models use
 from xgboost import XGBClassifier
 from shapsure import SeedRanking
 
-model = XGBClassifier(n_estimators=200, max_depth=3, subsample=0.8, colsample_bytree=0.5)
+# German credit data: 1,000 loan applicants, 20 features
+model = XGBClassifier(n_estimators=200, max_depth=3, subsample=0.8, colsample_bytree=0.5,
+                      enable_categorical=True)
 ranking = SeedRanking.fit(model, X_train, y_train, n_seeds=20)
 
 print(ranking.summary(k=5))
@@ -56,25 +58,28 @@ ranking.plot(k=5)
 ```
 
 ```text
-SeedRanking: 20 models, 30 features, 90% simultaneous rank intervals (maxt)
-Top 5: 4 certain, 3 uncertain
-  certain:   worst concave points, worst area, mean concave points, worst perimeter
-  uncertain: worst texture, worst concavity, worst radius
+SeedRanking: 20 models, 20 features, 90% simultaneous rank intervals (maxt)
+Top 5: 4 certain, 2 uncertain
+  certain:   checking_status, duration, purpose, credit_amount
+  uncertain: savings_status, credit_history
 ```
 
-On the same data, the 20 single models gave **6 different top-5 lists**.
-`shapsure` gives one answer that holds across seeds: four features are certain,
-and three compete for the last place. Full script:
+On the same data, the 20 single models gave **3 different top-5 lists**. Each
+would put a different fifth reason on a declined applicant's letter. `shapsure`
+gives one answer that holds across seeds: four reasons are certain, and
+`savings_status` and `credit_history` cannot be separated. Full script:
 [`examples/quickstart.py`](examples/quickstart.py).
 
 `ranking.table(k=5)` returns the full picture as a DataFrame:
 
 | feature | importance | importance_std | rank | rank_low | rank_high | top_5 |
 |---|---|---|---|---|---|---|
-| worst concave points | 0.866 | 0.058 | 1 | 1 | 2 | certain |
-| worst area | 0.787 | 0.102 | 2 | 1 | 4 | certain |
+| checking_status | 0.670 | 0.009 | 1 | 1 | 1 | certain |
+| duration | 0.358 | 0.013 | 2 | 2 | 2 | certain |
 | … | | | | | | |
-| worst texture | 0.580 | 0.030 | 5 | 5 | 7 | uncertain |
+| credit_amount | 0.267 | 0.007 | 4 | 4 | 5 | certain |
+| savings_status | 0.257 | 0.013 | 5 | 4 | 6 | uncertain |
+| credit_history | 0.249 | 0.009 | 6 | 5 | 6 | uncertain |
 
 ### Retrain monitoring: drift or noise?
 

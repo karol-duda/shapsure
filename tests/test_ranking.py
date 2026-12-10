@@ -92,3 +92,17 @@ def test_fit_with_xgboost_regressor():
     model = xgb.XGBRegressor(n_estimators=30, subsample=0.7, colsample_bytree=0.7, n_jobs=1)
     r = SeedRanking.fit(model, X, y, n_seeds=10, n_boot=200)
     assert len(r.table()) == 6
+
+
+def test_fit_with_pandas_categoricals():
+    xgb = pytest.importorskip("xgboost")
+    rng = np.random.default_rng(0)
+    n = 500
+    X = pd.DataFrame({"num": rng.normal(size=n),
+                      "cat": pd.Categorical(rng.choice(["a", "b", "c"], n)),
+                      "noise": rng.normal(size=n)})
+    y = ((X.num + (X.cat == "a")) > 0.5).astype(int)
+    model = xgb.XGBClassifier(n_estimators=30, subsample=0.7, colsample_bytree=0.7,
+                              enable_categorical=True, tree_method="hist", n_jobs=1)
+    r = SeedRanking.fit(model, X, y, n_seeds=10, n_boot=200)
+    assert r.table().feature.iloc[-1] == "noise"
